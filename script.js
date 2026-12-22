@@ -2,17 +2,14 @@
    CONFIGURAÇÃO — edite aqui
    ========================================================= */
 const CONFIG = {
-  data: "17 · 07 · 2027",          // data do casamento (lida na bandana do cachorro — confira!)
+  data: "17 · 07 · 2027",
   local: "",                       // ex.: "Praia de ..., Fortaleza – CE" (vazio = não mostra)
   prazo: "",                       // ex.: "Confirme até 30 de maio" (vazio = não mostra)
 
-  // Para onde vão as respostas (use um, ou os dois):
-  // 1) URL do Google Apps Script publicado como app da Web (ver google-apps-script.gs)
+  // Google Apps Script publicado como app da Web (ver google-apps-script.gs).
+  // Ele guarda a lista de convidados: cada convite tem um link único ?c=código,
+  // gerado a partir do telefone na aba "Convidados" da planilha.
   endpoint: "https://script.google.com/macros/s/AKfycbw5TT76eAtngnVJc8g9icguH1InKn31VsUT8JeYXsURhZd84kDaQnfGoZTXlTFpJLze/exec",
-  // 2) WhatsApp dos noivos, só números com DDI e DDD, ex.: "5585999999999"
-  whatsapp: "",
-
-  maxAcompanhantes: 5,
 };
 
 /* ---------- raminho do selo ---------- */
@@ -55,120 +52,133 @@ const CONFIG = {
   }
 })();
 
-/* ---------- textos do evento ---------- */
-document.getElementById("data-evento").textContent = CONFIG.data;
-document.getElementById("local-evento").textContent = CONFIG.local;
-document.getElementById("prazo").textContent = CONFIG.prazo;
-
-/* ---------- abrir o convite ---------- */
+/* ---------- elementos ---------- */
+const $ = (id) => document.getElementById(id);
 const capa = document.querySelector(".capa");
-const rsvp = document.getElementById("rsvp");
+const rsvp = $("rsvp");
+const form = $("form");
 const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function abrirConvite() {
+$("data-evento").textContent = CONFIG.data;
+$("local-evento").textContent = CONFIG.local;
+$("prazo").textContent = CONFIG.prazo;
+
+/* ---------- convite do link (?c=código) ---------- */
+const codigo = new URLSearchParams(location.search).get("c")?.trim() || "";
+let convite = null; // { nomes: [...], resposta: [{nome, presenca}] | null, recado }
+
+// Já começa a buscar os nomes ao carregar, para estarem prontos no primeiro clique.
+const carregarConvite = codigo
+  ? fetch(`${CONFIG.endpoint}?c=${encodeURIComponent(codigo)}`)
+      .then((r) => r.json())
+      .then((d) => (d.ok ? d : Promise.reject(d.erro || "erro")))
+  : Promise.reject("sem_codigo");
+carregarConvite.catch(() => {}); // evita aviso de promessa não tratada antes do clique
+
+/* ---------- abrir o convite ---------- */
+async function abrirConvite() {
   capa.classList.add("aberto");
   rsvp.hidden = false;
-  setTimeout(() => {
-    rsvp.scrollIntoView({ behavior: reduzir ? "auto" : "smooth", block: "start" });
-  }, reduzir ? 0 : 700);
-}
-document.getElementById("selo").addEventListener("click", abrirConvite);
+  $("carregando").hidden = false;
+  setTimeout(() => rsvp.scrollIntoView({ behavior: reduzir ? "auto" : "smooth", block: "start" }), reduzir ? 0 : 700);
 
-/* ---------- formulário ---------- */
-const form = document.getElementById("form");
-const seSim = document.getElementById("se-sim");
-const campoNomes = document.getElementById("campo-nomes");
-const acompValor = document.getElementById("acomp-valor");
-const acompInput = form.elements.acompanhantes;
-const aviso = document.getElementById("aviso");
-const obrigado = document.getElementById("obrigado");
-
-form.addEventListener("change", (e) => {
-  if (e.target.name === "presenca") {
-    seSim.hidden = e.target.value !== "sim";
-    e.target.closest(".campo").classList.remove("invalido");
+  try {
+    convite = await carregarConvite;
+    mostrarConvite();
+  } catch (erro) {
+    $("sem-convite-texto").textContent =
+      erro === "sem_codigo" || erro === "convite_nao_encontrado"
+        ? "Para confirmar presença, abra o link que você recebeu dos noivos pelo WhatsApp."
+        : "Não conseguimos abrir seu convite agora. Verifique sua conexão e recarregue a página.";
+    $("sem-convite").hidden = false;
+  } finally {
+    $("carregando").hidden = true;
   }
-});
-form.elements.nome.addEventListener("input", (e) => e.target.closest(".campo").classList.remove("invalido"));
-
-form.querySelectorAll("[data-passo]").forEach((btn) =>
-  btn.addEventListener("click", () => {
-    const v = Math.min(CONFIG.maxAcompanhantes, Math.max(0, +acompInput.value + +btn.dataset.passo));
-    acompInput.value = v;
-    acompValor.textContent = v;
-    campoNomes.hidden = v === 0;
-  })
-);
-
-function validar() {
-  let ok = true;
-  const nome = form.elements.nome;
-  const presenca = form.elements.presenca.value;
-  nome.closest(".campo").classList.toggle("invalido", !nome.value.trim());
-  form.querySelector(".escolha").classList.toggle("invalido", !presenca);
-  if (!nome.value.trim()) { ok = false; nome.focus(); }
-  else if (!presenca) { ok = false; form.querySelector('input[name="presenca"]').focus(); }
-  return ok;
 }
+$("selo").addEventListener("click", abrirConvite, { once: true });
+
+/* ---------- nomes em destaque + formulário ---------- */
+function mostrarConvite() {
+  const caixa = $("convidados-nomes");
+  caixa.replaceChildren();
+  convite.nomes.forEach((nome, i) => {
+    if (i > 0) {
+      const e = document.createElement("span");
+      e.className = "e";
+      e.textContent = "&";
+      e.setAttribute("aria-label", "e");
+      caixa.append(e);
+    }
+    const n = document.createElement("span");
+    n.textContent = nome;
+    caixa.append(n);
+  });
+  $("convidados").hidden = false;
+  $("convidados").classList.add("destaque");
+
+  const pessoas = $("pessoas");
+  pessoas.replaceChildren();
+  convite.nomes.forEach((nome, i) => {
+    const anterior = convite.resposta?.find((r) => r.nome === nome)?.presenca;
+    const fs = document.createElement("fieldset");
+    fs.className = "campo pessoa";
+    fs.dataset.nome = nome;
+    fs.innerHTML = `
+      <legend><strong></strong> vai?</legend>
+      <div class="opcoes">
+        <label><input type="radio" name="p${i}" value="sim" required><span>Sim, estarei lá</span></label>
+        <label><input type="radio" name="p${i}" value="nao"><span>Não poderei ir</span></label>
+      </div>
+      <small class="erro">Escolha uma opção.</small>`;
+    fs.querySelector("strong").textContent = nome;
+    if (anterior === "Sim") fs.querySelector('[value="sim"]').checked = true;
+    if (anterior === "Não") fs.querySelector('[value="nao"]').checked = true;
+    pessoas.append(fs);
+  });
+  form.elements.mensagem.value = convite.recado || "";
+  $("ja-respondeu").hidden = !convite.resposta;
+  $("bloco-form").hidden = false;
+}
+
+form.addEventListener("change", (e) => e.target.closest(".pessoa")?.classList.remove("invalido"));
 
 function coletar() {
-  const f = form.elements;
-  const vai = f.presenca.value === "sim";
-  return {
-    nome: f.nome.value.trim(),
-    presenca: vai ? "Sim" : "Não",
-    acompanhantes: vai ? +f.acompanhantes.value : 0,
-    nomes_acompanhantes: vai ? f.nomes_acompanhantes.value.trim() : "",
-    telefone: f.telefone.value.trim(),
-    mensagem: f.mensagem.value.trim(),
-    enviado_em: new Date().toISOString(),
-  };
-}
-
-function mensagemWhatsApp(d) {
-  const linhas = [
-    `Olá, Nadya e Wellington! 💚`,
-    `Confirmação de presença — ${d.nome}`,
-    `Vou ao casamento: ${d.presenca}`,
-  ];
-  if (d.presenca === "Sim") {
-    linhas.push(`Acompanhantes: ${d.acompanhantes}`);
-    if (d.nomes_acompanhantes) linhas.push(`Nomes: ${d.nomes_acompanhantes.replace(/\n+/g, ", ")}`);
+  let primeiroErro = null;
+  const respostas = [...form.querySelectorAll(".pessoa")].map((fs) => {
+    const marcado = fs.querySelector("input:checked");
+    fs.classList.toggle("invalido", !marcado);
+    if (!marcado && !primeiroErro) primeiroErro = fs.querySelector("input");
+    return { nome: fs.dataset.nome, presenca: marcado?.value === "sim" ? "Sim" : "Não" };
+  });
+  if (primeiroErro) {
+    primeiroErro.focus();
+    return null;
   }
-  if (d.mensagem) linhas.push(``, `Recado: ${d.mensagem}`);
-  return linhas.join("\n");
+  return { c: codigo, respostas, mensagem: form.elements.mensagem.value.trim() };
 }
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const aviso = $("aviso");
   aviso.textContent = "";
-  if (!validar()) return;
-
   const dados = coletar();
+  if (!dados) return;
+
   const botao = form.querySelector(".enviar");
   botao.disabled = true;
   botao.textContent = "Enviando…";
-
   try {
-    if (CONFIG.endpoint) {
-      // text/plain evita o "preflight" de CORS do Google Apps Script
-      await fetch(CONFIG.endpoint, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(dados),
-      });
-    }
-    localStorage.setItem("rsvp-nadya-wellington", JSON.stringify(dados));
-
-    if (CONFIG.whatsapp) {
-      const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(mensagemWhatsApp(dados))}`;
-      window.open(url, "_blank", "noopener");
-    }
-    if (!CONFIG.endpoint && !CONFIG.whatsapp) {
-      console.warn("RSVP: nenhum destino configurado (CONFIG.endpoint / CONFIG.whatsapp). Resposta salva só neste aparelho.", dados);
-    }
-    mostrarObrigado(dados);
+    // text/plain evita o "preflight" de CORS do Google Apps Script
+    const r = await fetch(CONFIG.endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(dados),
+    });
+    const res = await r.json();
+    if (!res.ok) throw new Error(res.erro);
+    convite.resposta = dados.respostas;
+    convite.recado = dados.mensagem;
+    mostrarObrigado(dados.respostas);
   } catch (err) {
     aviso.textContent = "Não foi possível enviar agora. Verifique sua conexão e tente de novo.";
   } finally {
@@ -177,21 +187,37 @@ form.addEventListener("submit", async (e) => {
   }
 });
 
-function mostrarObrigado(d) {
-  const primeiro = d.nome.split(" ")[0];
-  document.getElementById("obrigado-titulo").textContent =
-    d.presenca === "Sim" ? `Até lá, ${primeiro}!` : `Obrigado, ${primeiro}`;
-  document.getElementById("obrigado-texto").textContent =
-    d.presenca === "Sim"
-      ? `Sua presença está confirmada${d.acompanhantes ? ` com ${d.acompanhantes} acompanhante${d.acompanhantes > 1 ? "s" : ""}` : ""}. Mal podemos esperar para celebrar com você.`
-      : "Sentiremos sua falta! Obrigado por nos avisar com carinho.";
-  form.hidden = true;
-  obrigado.hidden = false;
-  obrigado.focus();
+function juntar(nomes) {
+  return nomes.length <= 1 ? nomes.join("") : `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`;
 }
 
-document.getElementById("editar").addEventListener("click", () => {
-  obrigado.hidden = true;
+function mostrarObrigado(respostas) {
+  const primeiro = (n) => n.split(" ")[0];
+  const vao = respostas.filter((r) => r.presenca === "Sim").map((r) => primeiro(r.nome));
+  const naoVao = respostas.filter((r) => r.presenca === "Não").map((r) => primeiro(r.nome));
+  let titulo, texto;
+  if (!naoVao.length) {
+    titulo = `Até lá, ${juntar(vao)}!`;
+    texto = "Presença confirmada. Mal podemos esperar para celebrar com vocês.";
+  } else if (!vao.length) {
+    titulo = "Obrigado por avisar";
+    texto = "Sentiremos a falta de vocês! Obrigado pelo carinho.";
+  } else {
+    titulo = `Até lá, ${juntar(vao)}!`;
+    texto = `Presença confirmada. Sentiremos a falta de ${juntar(naoVao)}.`;
+  }
+  $("obrigado-titulo").textContent = titulo;
+  $("obrigado-texto").textContent = texto;
+  form.hidden = true;
+  $("rsvp-titulo").hidden = true;
+  $("ja-respondeu").hidden = true;
+  $("obrigado").hidden = false;
+  $("obrigado").focus();
+}
+
+$("editar").addEventListener("click", () => {
+  $("obrigado").hidden = true;
+  $("rsvp-titulo").hidden = false;
   form.hidden = false;
-  form.elements.nome.focus();
+  form.querySelector(".pessoa input")?.focus();
 });
