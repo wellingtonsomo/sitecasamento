@@ -153,10 +153,9 @@ body {
 .selo:focus-visible { outline: none; }
 .selo:focus-visible .selo-cera { filter: drop-shadow(0 0 3px var(--terracota)) drop-shadow(0 4px 8px rgba(90,35,20,.45)); }
 
-.ramo .st { fill: none; stroke: #6a2717; stroke-width: 2.6; stroke-linecap: round; }
-.ramo use { fill: #7a2f1d; }
-.ramo.luz .st { stroke: #f0c0ad; }
-.ramo.luz use { fill: #f0c0ad; }
+/* as pranchas vêm de <use>: as cores chegam por herança */
+.pranchas { fill: #b0634a; stroke: #6a2717; --friso: #6a2717; }
+.pranchas.luz { fill: none; stroke: #f0c0ad; --friso: none; }
 
 .selo-texto {
   position: absolute;
