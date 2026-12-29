@@ -1,0 +1,15 @@
+# Config do contêiner "casamento-site" (só o site do casamento; o Caddy do CRM
+# fica na frente e cuida do HTTPS). Vai para /opt/sites/casamento/Caddyfile.
+:80 {
+	root * /srv/public
+
+	# página, script e estilo: o navegador sempre confere se há versão nova
+	# (sem isso ele guardava o script.js antigo por horas)
+	@paginas not path /assets/*
+	header @paginas Cache-Control "no-cache"
+
+	# fotos e texturas mudam pouco
+	header /assets/* Cache-Control "public, max-age=604800"
+
+	file_server
+}
