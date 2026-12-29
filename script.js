@@ -9,7 +9,7 @@ const CONFIG = {
   // Google Apps Script publicado como app da Web (ver google-apps-script.gs).
   // Ele guarda a lista de convidados: cada convite tem um link único ?c=código,
   // gerado a partir do telefone na aba "Convidados" da planilha.
-  endpoint: "https://script.google.com/macros/s/AKfycbw5TT76eAtngnVJc8g9icguH1InKn31VsUT8JeYXsURhZd84kDaQnfGoZTXlTFpJLze/exec",
+  endpoint: "https://script.google.com/macros/s/AKfycbzVeDlHGwfF3hC1LwBUP0QBGDVQdMIDfSx_Bxr25jEQ9V-6VsliVycblhZW1D9bXQSM/exec",
 };
 
 /* ---------- elementos ---------- */
