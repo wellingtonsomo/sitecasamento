@@ -135,12 +135,19 @@ function buscar_(codigo) {
 function tabela_(sh) {
   const valores = sh.getDataRange().getValues();
   const cab = valores[0].map(String);
+  // cabeçalhos comparados sem maiúsculas, acentos e espaços ("CODIGO" = "Código")
+  const norm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  const porNome = {};
+  cab.forEach((h, i) => { if (!(norm(h) in porNome)) porNome[norm(h)] = i; });
   const col = {};
-  cab.forEach((h, i) => (col[h.trim()] = i));
   CAB_CONVIDADOS.forEach(h => {
-    if (!(h in col)) throw new Error('A aba Convidados precisa da coluna "' + h + '".');
+    if (/^nome/i.test(h)) return; // colunas de nome são achadas abaixo, com qualquer número
+    if (!(norm(h) in porNome)) throw new Error('A aba Convidados precisa da coluna "' + h + '".');
+    col[h] = porNome[norm(h)];
   });
-  const colNomes = cab.map((h, i) => (/^nome\b/i.test(h.trim()) ? i : -1)).filter(i => i >= 0);
+  // toda coluna cujo cabeçalho começa com "Nome" (Nome, Nome 1, Nome 2, NOME3...) é uma pessoa
+  const colNomes = cab.map((h, i) => (/^nome/.test(norm(h)) ? i : -1)).filter(i => i >= 0);
+  if (!colNomes.length) throw new Error('A aba Convidados precisa de ao menos uma coluna "Nome 1".');
   return { col: col, colNomes: colNomes, linhas: valores.slice(1) };
 }
 
