@@ -29,7 +29,7 @@ let convite = null; // { nomes: [...], resposta: [{nome, presenca}] | null, reca
 
 // Já começa a buscar os nomes ao carregar, para estarem prontos no primeiro clique.
 const carregarConvite = codigo
-  ? fetch(`${CONFIG.endpoint}?c=${encodeURIComponent(codigo)}`)
+  ? fetch(`${CONFIG.endpoint}?convite=${encodeURIComponent(codigo)}`) // o Apps Script recusa um parâmetro chamado "c"
       .then((r) => r.json())
       .then((d) => (d.ok ? d : Promise.reject(d.erro || "erro")))
   : Promise.reject("sem_codigo");

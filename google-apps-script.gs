@@ -70,9 +70,10 @@ function gerarLinks() {
 }
 
 /* ---------------- site ---------------- */
-// GET ?c=código → nomes do convite e a resposta já dada (se houver)
+// GET ?convite=código → nomes do convite e a resposta já dada (se houver).
+// (O Google responde 400 a qualquer chamada com um parâmetro chamado "c".)
 function doGet(e) {
-  const c = e && e.parameter && e.parameter.c;
+  const c = e && e.parameter && (e.parameter.convite || e.parameter.c);
   if (!c) return ContentService.createTextOutput("RSVP Nadya & Wellington: ok");
   const achado = buscar_(c);
   if (!achado) return json_({ ok: false, erro: "convite_nao_encontrado" });
