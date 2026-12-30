@@ -2,7 +2,7 @@
  * Convites individuais + confirmações do site Nadya & Wellington.
  *
  * A planilha tem duas abas:
- *   - "Convidados": uma linha por convite (Telefone, Nome 1, Nome 2...). O menu
+ *   - "Convidados": uma linha por convite (Telefone, Nome 1 a Nome 4). O menu
  *     Convites → Gerar links cria o código, o link único e o link do WhatsApp.
  *   - "Respostas": histórico de cada confirmação, uma linha por pessoa.
  *
@@ -20,7 +20,7 @@
 const SITE_URL = "https://casamento.194-242-56-253.sslip.io/";
 const ABA_CONVIDADOS = "Convidados";
 const ABA_RESPOSTAS = "Respostas";
-const CAB_CONVIDADOS = ["Telefone", "Nome 1", "Nome 2", "Código", "Link", "Enviar pelo WhatsApp", "Resposta", "Recado", "Respondido em"];
+const CAB_CONVIDADOS = ["Telefone", "Nome 1", "Nome 2", "Nome 3", "Nome 4", "Código", "Link", "Enviar pelo WhatsApp", "Resposta", "Recado", "Respondido em"];
 const CAB_RESPOSTAS = ["Respondido em", "Código", "Telefone", "Nome", "Presença", "Recado"];
 
 /* ---------------- menu ---------------- */
