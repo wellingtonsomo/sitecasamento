@@ -142,7 +142,8 @@ function tabela_(sh) {
   const col = {};
   CAB_CONVIDADOS.forEach(h => {
     if (/^nome/i.test(h)) return; // colunas de nome são achadas abaixo, com qualquer número
-    if (!(norm(h) in porNome)) throw new Error('A aba Convidados precisa da coluna "' + h + '".');
+    if (!(norm(h) in porNome)) throw new Error('A aba "' + sh.getName() + '" da planilha "' + sh.getParent().getName() +
+      '" precisa da coluna "' + h + '". Cabeçalhos lidos na linha 1: ' + cab.join(" | "));
     col[h] = porNome[norm(h)];
   });
   // toda coluna cujo cabeçalho começa com "Nome" (Nome, Nome 1, Nome 2, NOME3...) é uma pessoa
